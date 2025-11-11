@@ -1,0 +1,39 @@
+createOrReplace
+
+	table AuxAtualizacao
+
+		column AuxAtualizacao
+			dataType: string
+			summarizeBy: none
+			sourceColumn: AuxAtualizacao
+
+			annotation SummarizationSetBy = Automatic
+
+		partition AuxAtualizacao = m
+			mode: import
+			source = ```
+					let
+					    // Pega DatetimeZone fixo de UTC 0 e UTC dinâmico
+					    UltimaAtualizacaoZone = DateTimeZone.LocalNow(),
+					    UTCZoneNow = DateTimeZone.UtcNow(),
+					
+					    // Normaliza datas
+					    UltimaAtualizacao = DateTimeZone.RemoveZone(UltimaAtualizacaoZone),
+					    UTCNow = DateTimeZone.RemoveZone(UTCZoneNow),
+					
+					    // Cálculo de diferença de horas
+					    Duracao = Duration.Hours(UltimaAtualizacao-UTCNow),
+					    
+					    // Analisa se há diferença de 3 horas de fuso. Se houver, subtrair 3 horas.
+					    VerificaDif = if Duracao = 0 then 3 else 0,
+					    DatetimeCorrigido = UltimaAtualizacao-#duration(0, VerificaDif, 0, 0),
+					
+					    DataFormatada = DateTime.ToText(DatetimeCorrigido, "dd/MM/yyyy HH:mm:ss"),
+					    TextoFinal = "Atualizado em: " & DataFormatada
+					in
+					    TextoFinal
+					```
+
+		annotation PBI_NavigationStepName = Navegação
+
+		annotation PBI_ResultType = Text
